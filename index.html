@@ -440,6 +440,98 @@
       white-space: nowrap;
     }
 
+    .profit-panel {
+      margin-top: 18px;
+      padding: 18px;
+    }
+
+    .profit-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .profit-header h2 {
+      margin: 0 0 5px;
+      font-size: 18px;
+    }
+
+    .profit-header p,
+    .profit-note {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .profit-controls {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .profit-summary {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin: 8px 0 12px;
+    }
+
+    .summary-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcfe;
+      padding: 12px;
+      min-height: 92px;
+    }
+
+    .summary-card span,
+    .summary-card small {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .summary-card strong {
+      display: block;
+      margin: 6px 0 2px;
+      font-size: 22px;
+      line-height: 1.15;
+    }
+
+    .profit-table-wrap {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      margin-top: 12px;
+    }
+
+    .profit-table {
+      min-width: 1180px;
+    }
+
+    .profit-table th,
+    .profit-table td {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .profit-table th:first-child,
+    .profit-table td:first-child {
+      text-align: left;
+    }
+
+    .money-positive {
+      color: #087a35;
+      font-weight: 750;
+    }
+
+    .money-negative {
+      color: #b42318;
+      font-weight: 750;
+    }
+
     .footer-note {
       margin-top: 18px;
       color: var(--muted);
@@ -473,7 +565,9 @@
       }
 
       .grid,
-      .details {
+      .details,
+      .profit-controls,
+      .profit-summary {
         grid-template-columns: 1fr;
       }
 
@@ -494,8 +588,13 @@
       .field-grid,
       .segmented,
       .metrics,
-      .fee-card {
+      .fee-card,
+      .profit-header {
         grid-template-columns: 1fr;
+      }
+
+      .profit-header {
+        display: grid;
       }
 
       .fee-side {
@@ -652,7 +751,109 @@
       </section>
     </section>
 
-    <p class="footer-note">此工具估算美国站 2026 非旺季 FBA 配送费，不包含月度仓储费、入库配置服务费、退货处理费、长期仓储费、移除费、特大号处理附加费或类目佣金。带电商品未必一定按危险品计费，最终以亚马逊后台商品危险品审核结果为准。</p>
+    <section class="panel profit-panel" aria-label="利润测算">
+      <div class="profit-header">
+        <div>
+          <h2>利润测算</h2>
+          <p>输入产品成本和运营费用，按当前售价自动生成不同折扣下的回款、利润和毛利率。</p>
+        </div>
+        <span class="badge" id="profitFeeSource">引用配送费 $0.00</span>
+      </div>
+
+      <div class="profit-controls">
+        <div class="field">
+          <label for="productCostUsd">产品成本 <span class="hint">采购或结算成本</span></label>
+          <div class="input-with-unit"><input id="productCostUsd" name="productCostUsd" inputmode="decimal" type="number" min="0" step="0.01" value="5"><span class="unit-suffix">USD</span></div>
+        </div>
+        <div class="field">
+          <label for="inboundStorageUsd">FBA入仓/储 <span class="hint">头程、入仓配置、仓储等</span></label>
+          <div class="input-with-unit"><input id="inboundStorageUsd" name="inboundStorageUsd" inputmode="decimal" type="number" min="0" step="0.01" value="0"><span class="unit-suffix">USD</span></div>
+        </div>
+        <div class="field">
+          <label for="referralRule">销售佣金规则 <span class="hint">可按类目估算</span></label>
+          <select id="referralRule" name="referralRule">
+            <option value="auto">跟随商品类型</option>
+            <option value="other15">其他/常规 15%</option>
+            <option value="apparel">服装和配饰：$15/$20阶梯</option>
+            <option value="shoes15">鞋靴 15%</option>
+            <option value="bags15">背包/手提包/箱包 15%</option>
+            <option value="beauty">美妆个护：$10阶梯</option>
+            <option value="baby">母婴：$10阶梯</option>
+            <option value="grocery">食品：$15阶梯</option>
+            <option value="electronics8">消费电子/电脑 8%</option>
+            <option value="electronicsAccessories">电子产品配件：$100累进</option>
+            <option value="smallAppliance">小型电器：$300累进</option>
+            <option value="furniture">家具：$200累进</option>
+            <option value="jewelry">珠宝首饰：$250累进</option>
+            <option value="watch">钟表：$1500累进</option>
+            <option value="art">艺术品：累进费率</option>
+            <option value="auto12">汽车/动力设备 12%</option>
+            <option value="biss12">商业工业/基础电动工具 12%</option>
+            <option value="homeKitchen15">家居厨房/办公/玩具等 15%</option>
+            <option value="mowerSnow">割草机/除雪机：$500阶梯</option>
+            <option value="tires10">轮胎 10%</option>
+            <option value="amazonDevice45">亚马逊设备配件 45%</option>
+            <option value="videoConsole8">视频游戏机 8%</option>
+            <option value="media15">媒介/视频游戏 15%</option>
+            <option value="giftCard20">礼品卡 20%</option>
+            <option value="custom">自定义百分比</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="customReferralPct">自定义佣金 <span class="hint">选择自定义时生效</span></label>
+          <div class="input-with-unit"><input id="customReferralPct" name="customReferralPct" inputmode="decimal" type="number" min="0" step="0.01" value="15"><span class="unit-suffix">%</span></div>
+        </div>
+        <div class="field">
+          <label for="couponFeePct">优惠券成本 <span class="hint">有折扣时按折后价扣</span></label>
+          <div class="input-with-unit"><input id="couponFeePct" name="couponFeePct" inputmode="decimal" type="number" min="0" step="0.01" value="2.5"><span class="unit-suffix">%</span></div>
+        </div>
+        <div class="field">
+          <label for="adPct">广告占比 <span class="hint">按折后价计算</span></label>
+          <div class="input-with-unit"><input id="adPct" name="adPct" inputmode="decimal" type="number" min="0" step="0.01" value="0"><span class="unit-suffix">%</span></div>
+        </div>
+        <div class="field">
+          <label for="returnPct">退货率 <span class="hint">用于利润率预留</span></label>
+          <div class="input-with-unit"><input id="returnPct" name="returnPct" inputmode="decimal" type="number" min="0" step="0.01" value="10"><span class="unit-suffix">%</span></div>
+        </div>
+        <div class="field">
+          <label for="maxDiscountPct">最大折扣 <span class="hint">自动生成折扣行</span></label>
+          <div class="input-with-unit"><input id="maxDiscountPct" name="maxDiscountPct" inputmode="decimal" type="number" min="0" max="95" step="1" value="50"><span class="unit-suffix">%</span></div>
+        </div>
+        <div class="field">
+          <label for="discountStepPct">折扣间隔 <span class="hint">建议 5 或 10</span></label>
+          <div class="input-with-unit"><input id="discountStepPct" name="discountStepPct" inputmode="decimal" type="number" min="1" max="50" step="1" value="5"><span class="unit-suffix">%</span></div>
+        </div>
+      </div>
+
+      <div class="profit-summary" id="profitSummary"></div>
+
+      <div class="table-wrap profit-table-wrap">
+        <table class="profit-table" aria-label="不同折扣下的利润测算">
+          <thead>
+            <tr>
+              <th>折扣</th>
+              <th>折扣价</th>
+              <th>结算成本</th>
+              <th>成本占比</th>
+              <th>FBA入仓/储</th>
+              <th>FBA配送费</th>
+              <th>FBA总费占比</th>
+              <th>佣金</th>
+              <th>优惠券</th>
+              <th>广告费</th>
+              <th>回款</th>
+              <th>利润</th>
+              <th>毛利率</th>
+              <th>退货预留后利润率</th>
+            </tr>
+          </thead>
+          <tbody id="profitRows"></tbody>
+        </table>
+      </div>
+      <p class="profit-note" id="profitNote"></p>
+    </section>
+
+    <p class="footer-note">此工具估算美国站 2026 非旺季 FBA 配送费，并提供利润粗算；月度仓储费、入库配置服务费、退货处理费、长期仓储费、移除费、特大号处理附加费等仍需按后台实际账单复核。带电商品未必一定按危险品计费，最终以亚马逊后台商品危险品审核结果为准。</p>
   </main>
 
   <script>
@@ -862,9 +1063,28 @@
     };
 
     const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+    const percentFormat = new Intl.NumberFormat("en-US", { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
     const form = document.getElementById("calculator-form");
-    const fields = ["lengthCm", "widthCm", "heightCm", "productG", "packagingG", "priceUsd", "period", "applySurcharge"];
+    const fields = [
+      "lengthCm",
+      "widthCm",
+      "heightCm",
+      "productG",
+      "packagingG",
+      "priceUsd",
+      "period",
+      "applySurcharge",
+      "productCostUsd",
+      "inboundStorageUsd",
+      "referralRule",
+      "customReferralPct",
+      "couponFeePct",
+      "adPct",
+      "returnPct",
+      "maxDiscountPct",
+      "discountStepPct"
+    ];
     const categoryInput = document.getElementById("category");
 
     function dollars(value) {
@@ -873,6 +1093,18 @@
 
     function roundCents(value) {
       return Math.round((value + Number.EPSILON) * 100) / 100;
+    }
+
+    function pct(value) {
+      return percentFormat.format(Number.isFinite(value) ? value : 0);
+    }
+
+    function ratio(value, base) {
+      return base > 0 ? value / base : 0;
+    }
+
+    function moneyClass(value) {
+      return value >= 0 ? "money-positive" : "money-negative";
     }
 
     function getPriceBand(priceUsd) {
@@ -986,6 +1218,287 @@
       };
     }
 
+    function resolveReferralRule(rule, category) {
+      if (rule !== "auto") return rule;
+      return category === "apparel" ? "apparel" : "other15";
+    }
+
+    function applyReferralMinimum(rawFee, minimum) {
+      return minimum === null ? rawFee : Math.max(rawFee, minimum);
+    }
+
+    function flatReferral(price, rate, label, minimum = 0.30) {
+      return {
+        fee: applyReferralMinimum(price * rate, minimum),
+        rate,
+        label
+      };
+    }
+
+    function wholeTierReferral(price, tiers, minimum = 0.30) {
+      const tier = tiers.find(item => price <= item.max + 1e-9) || tiers[tiers.length - 1];
+      return {
+        fee: applyReferralMinimum(price * tier.rate, minimum),
+        rate: tier.rate,
+        label: tier.label
+      };
+    }
+
+    function portionReferral(price, bands, label, minimum = 0.30) {
+      let previous = 0;
+      let fee = 0;
+
+      bands.forEach(band => {
+        if (price <= previous) return;
+        const upper = Number.isFinite(band.upTo) ? Math.min(price, band.upTo) : price;
+        fee += Math.max(0, upper - previous) * band.rate;
+        previous = upper;
+      });
+
+      return {
+        fee: applyReferralMinimum(fee, minimum),
+        rate: ratio(fee, price),
+        label
+      };
+    }
+
+    function referralFeeFor(price, rule, customPct) {
+      if (price <= 0) {
+        return { fee: 0, rate: 0, label: "无售价" };
+      }
+
+      if (rule === "apparel") {
+        return wholeTierReferral(price, [
+          { max: 15, rate: 0.05, label: "服装和配饰：≤$15 收 5%" },
+          { max: 20, rate: 0.10, label: "服装和配饰：>$15 且 ≤$20 收 10%" },
+          { max: Infinity, rate: 0.17, label: "服装和配饰：>$20 收 17%" }
+        ]);
+      }
+
+      if (rule === "beauty" || rule === "baby") {
+        const name = rule === "beauty" ? "美妆和个护健康" : "母婴";
+        return wholeTierReferral(price, [
+          { max: 10, rate: 0.08, label: `${name}：≤$10 收 8%` },
+          { max: Infinity, rate: 0.15, label: `${name}：>$10 收 15%` }
+        ]);
+      }
+
+      if (rule === "grocery") {
+        return wholeTierReferral(price, [
+          { max: 15, rate: 0.08, label: "食品：≤$15 收 8%" },
+          { max: Infinity, rate: 0.15, label: "食品：>$15 收 15%" }
+        ], null);
+      }
+
+      if (rule === "electronicsAccessories") {
+        return portionReferral(price, [
+          { upTo: 100, rate: 0.15 },
+          { upTo: Infinity, rate: 0.08 }
+        ], "电子产品配件：前 $100 收 15%，超过部分 8%");
+      }
+
+      if (rule === "smallAppliance") {
+        return portionReferral(price, [
+          { upTo: 300, rate: 0.15 },
+          { upTo: Infinity, rate: 0.08 }
+        ], "小型电器：前 $300 收 15%，超过部分 8%");
+      }
+
+      if (rule === "furniture") {
+        return portionReferral(price, [
+          { upTo: 200, rate: 0.15 },
+          { upTo: Infinity, rate: 0.10 }
+        ], "家具：前 $200 收 15%，超过部分 10%");
+      }
+
+      if (rule === "jewelry") {
+        return portionReferral(price, [
+          { upTo: 250, rate: 0.20 },
+          { upTo: Infinity, rate: 0.05 }
+        ], "珠宝首饰：前 $250 收 20%，超过部分 5%");
+      }
+
+      if (rule === "watch") {
+        return portionReferral(price, [
+          { upTo: 1500, rate: 0.16 },
+          { upTo: Infinity, rate: 0.03 }
+        ], "钟表：前 $1500 收 16%，超过部分 3%");
+      }
+
+      if (rule === "art") {
+        return portionReferral(price, [
+          { upTo: 100, rate: 0.20 },
+          { upTo: 1000, rate: 0.15 },
+          { upTo: 5000, rate: 0.10 },
+          { upTo: Infinity, rate: 0.05 }
+        ], "艺术品：$100/$1000/$5000 累进费率", null);
+      }
+
+      if (rule === "mowerSnow") {
+        return wholeTierReferral(price, [
+          { max: 500, rate: 0.15, label: "割草机和除雪机：≤$500 收 15%" },
+          { max: Infinity, rate: 0.08, label: "割草机和除雪机：>$500 收 8%" }
+        ]);
+      }
+
+      if (rule === "custom") {
+        const rate = Math.max(0, customPct) / 100;
+        return flatReferral(price, rate, `自定义佣金 ${pct(rate)}`);
+      }
+
+      const flatRules = {
+        amazonDevice45: [0.45, "亚马逊设备配件 45%", 0.30],
+        auto12: [0.12, "汽车和户外动力设备 12%", 0.30],
+        bags15: [0.15, "背包、手提包和箱包 15%", 0.30],
+        biss12: [0.12, "商业工业/基础设备电动工具 12%", 0.30],
+        shoes15: [0.15, "鞋靴 15%", 0.30],
+        electronics8: [0.08, "消费电子/电脑/全尺寸电器 8%", 0.30],
+        homeKitchen15: [0.15, "家居厨房、办公、玩具、运动户外等 15%", 0.30],
+        tires10: [0.10, "轮胎 10%", 0.30],
+        videoConsole8: [0.08, "视频游戏机 8%", null],
+        media15: [0.15, "媒介类商品/视频游戏和配件 15%", null],
+        giftCard20: [0.20, "礼品卡 20%", null],
+        other15: [0.15, "其他/常规类目 15%", 0.30]
+      };
+
+      const selected = flatRules[rule] || flatRules.other15;
+      return flatReferral(price, selected[0], selected[1], selected[2]);
+    }
+
+    function buildDiscounts(maxDiscountPct, stepPct) {
+      const maxDiscount = Math.min(95, Math.max(0, maxDiscountPct));
+      const step = Math.min(50, Math.max(1, stepPct || 5));
+      const values = [];
+
+      for (let value = 0; value <= maxDiscount + 1e-9; value += step) {
+        values.push(roundCents(value));
+      }
+
+      if (values[values.length - 1] !== roundCents(maxDiscount)) {
+        values.push(roundCents(maxDiscount));
+      }
+
+      return values;
+    }
+
+    function profitRowClass(value) {
+      return `class="${moneyClass(value)}"`;
+    }
+
+    function renderProfitEmpty() {
+      document.getElementById("profitFeeSource").textContent = "引用配送费 $0.00";
+      document.getElementById("profitSummary").innerHTML = "";
+      document.getElementById("profitRows").innerHTML = "";
+      document.getElementById("profitNote").textContent = "请先填写有效的尺寸、重量和售价，利润测算会随配送费自动刷新。";
+    }
+
+    function fbaFeeForPrice(data, price) {
+      const { category, period, classification, feeWeight, applySurcharge } = data;
+      const priceBand = getPriceBand(price);
+      const standardTier = classification.tier === "smallStandard" || classification.tier === "largeStandard";
+      const feeResult = standardTier
+        ? feeForStandard(category, classification.tier, feeWeight.valueLb, period, priceBand)
+        : feeForBulky(category, classification.tier, feeWeight.valueLb, period, priceBand);
+      const surcharge = applySurcharge ? feeResult.fee * SURCHARGE_RATE : 0;
+      return {
+        fee: feeResult.fee + surcharge,
+        priceBand
+      };
+    }
+
+    function renderProfit(data) {
+      const { category, priceUsd, total } = data;
+      const productCost = Math.max(0, readNumber("productCostUsd"));
+      const inboundStorage = Math.max(0, readNumber("inboundStorageUsd"));
+      const rawRule = document.getElementById("referralRule").value;
+      const referralRule = resolveReferralRule(rawRule, category);
+      const customReferralPct = Math.max(0, readNumber("customReferralPct"));
+      const couponFeeRate = Math.max(0, readNumber("couponFeePct")) / 100;
+      const adRate = Math.max(0, readNumber("adPct")) / 100;
+      const returnRate = Math.max(0, readNumber("returnPct")) / 100;
+      const discounts = buildDiscounts(readNumber("maxDiscountPct"), readNumber("discountStepPct"));
+
+      const rows = discounts.map(discountPct => {
+        const discountRate = discountPct / 100;
+        const discountedPrice = priceUsd * (1 - discountRate);
+        const fbaFee = fbaFeeForPrice(data, discountedPrice).fee;
+        const referral = referralFeeFor(discountedPrice, referralRule, customReferralPct);
+        const couponFee = discountPct > 0 ? discountedPrice * couponFeeRate : 0;
+        const adFee = discountedPrice * adRate;
+        const payout = discountedPrice - referral.fee - couponFee - fbaFee - adFee;
+        const profit = payout - productCost - inboundStorage;
+        const investedCost = productCost + inboundStorage + fbaFee + referral.fee + couponFee + adFee;
+        const returnReserve = investedCost * returnRate;
+        const returnAdjustedMargin = ratio(profit - returnReserve, discountedPrice);
+
+        return {
+          discountPct,
+          discountedPrice,
+          fbaFee,
+          referral,
+          couponFee,
+          adFee,
+          payout,
+          profit,
+          costRatio: ratio(productCost, discountedPrice),
+          fbaTotalRatio: ratio(inboundStorage + fbaFee + referral.fee, discountedPrice),
+          margin: ratio(profit, discountedPrice),
+          returnAdjustedMargin
+        };
+      });
+
+      const base = rows[0];
+      const last = rows[rows.length - 1];
+      const firstLoss = rows.find(row => row.profit < 0);
+      const best = rows.reduce((winner, row) => row.profit > winner.profit ? row : winner, rows[0]);
+      const referralNote = referralFeeFor(priceUsd, referralRule, customReferralPct).label;
+
+      document.getElementById("profitFeeSource").textContent = `FBA费逐行重算，原价 ${dollars(total)}`;
+      document.getElementById("profitSummary").innerHTML = `
+        <div class="summary-card">
+          <span>原价利润</span>
+          <strong id="baselineProfit" class="${moneyClass(base.profit)}">${dollars(base.profit)}</strong>
+          <small>毛利率 ${pct(base.margin)}</small>
+        </div>
+        <div class="summary-card">
+          <span>${last.discountPct}% 折扣利润</span>
+          <strong id="maxDiscountProfit" class="${moneyClass(last.profit)}">${dollars(last.profit)}</strong>
+          <small>折扣价 ${dollars(last.discountedPrice)}</small>
+        </div>
+        <div class="summary-card">
+          <span>最佳利润行</span>
+          <strong class="${moneyClass(best.profit)}">${dollars(best.profit)}</strong>
+          <small>${best.discountPct}% 折扣，毛利率 ${pct(best.margin)}</small>
+        </div>
+        <div class="summary-card">
+          <span>开始亏损折扣</span>
+          <strong>${firstLoss ? `${firstLoss.discountPct}%` : "未亏损"}</strong>
+          <small>${firstLoss ? `利润 ${dollars(firstLoss.profit)}` : `最高折扣 ${last.discountPct}% 仍为正`}</small>
+        </div>
+      `;
+
+      document.getElementById("profitRows").innerHTML = rows.map(row => `
+        <tr>
+          <td>${row.discountPct}%</td>
+          <td>${dollars(row.discountedPrice)}</td>
+          <td>${dollars(productCost)}</td>
+          <td>${pct(row.costRatio)}</td>
+          <td>${dollars(inboundStorage)}</td>
+          <td>${dollars(row.fbaFee)}</td>
+          <td>${pct(row.fbaTotalRatio)}</td>
+          <td>${dollars(row.referral.fee)}</td>
+          <td>${dollars(row.couponFee)}</td>
+          <td>${dollars(row.adFee)}</td>
+          <td>${dollars(row.payout)}</td>
+          <td ${profitRowClass(row.profit)}>${dollars(row.profit)}</td>
+          <td class="${moneyClass(row.margin)}">${pct(row.margin)}</td>
+          <td class="${moneyClass(row.returnAdjustedMargin)}">${pct(row.returnAdjustedMargin)}</td>
+        </tr>
+      `).join("");
+
+      document.getElementById("profitNote").textContent = `回款 = 折扣价 - 佣金 - 优惠券成本 - FBA配送费 - 广告费；利润 = 回款 - 产品成本 - FBA入仓/储。FBA配送费会按每一行折扣价重新匹配 <$10、$10-$50、>$50 档；当前佣金规则：${referralNote}。销售佣金按折扣价估算，最低销售佣金按文档中的 $0.30 或无最低值处理；如买家另付运费或礼品包装费，应把这部分加进售价后再测算。退货预留后利润率按“已投入成本 x 退货率”做保守预留，不等同于正式退货处理费账单。`;
+    }
+
     function calculate() {
       const lengthCm = readNumber("lengthCm");
       const widthCm = readNumber("widthCm");
@@ -1047,6 +1560,7 @@
       document.getElementById("notes").innerHTML = messages.map(message => `<div class="note bad">${message}</div>`).join("");
       document.getElementById("formulaList").innerHTML = "";
       document.getElementById("rateRow").innerHTML = "";
+      renderProfitEmpty();
     }
 
     function renderResult(data) {
@@ -1093,6 +1607,8 @@
           <td>${dollars(feeResult.fee)}</td>
         </tr>
       `;
+
+      renderProfit(data);
     }
 
     function resetExample() {
@@ -1102,6 +1618,15 @@
       document.getElementById("productG").value = "240";
       document.getElementById("packagingG").value = "0";
       document.getElementById("priceUsd").value = "25";
+      document.getElementById("productCostUsd").value = "5";
+      document.getElementById("inboundStorageUsd").value = "0";
+      document.getElementById("referralRule").value = "auto";
+      document.getElementById("customReferralPct").value = "15";
+      document.getElementById("couponFeePct").value = "2.5";
+      document.getElementById("adPct").value = "0";
+      document.getElementById("returnPct").value = "10";
+      document.getElementById("maxDiscountPct").value = "50";
+      document.getElementById("discountStepPct").value = "5";
       document.getElementById("period").value = "nonPeak2026";
       document.getElementById("applySurcharge").checked = true;
       setCategory("general");
@@ -1125,7 +1650,9 @@
         `尺寸分段：${document.getElementById("tierName").textContent}`,
         `发货重量：${document.getElementById("billableWeight").textContent}`,
         `体积重量：${document.getElementById("dimWeight").textContent}`,
-        `包装后重量：${document.getElementById("unitWeight").textContent}`
+        `包装后重量：${document.getElementById("unitWeight").textContent}`,
+        `原价利润：${document.getElementById("baselineProfit")?.textContent || "-"}`,
+        `最大折扣利润：${document.getElementById("maxDiscountProfit")?.textContent || "-"}`
       ].join("\n");
 
       try {
