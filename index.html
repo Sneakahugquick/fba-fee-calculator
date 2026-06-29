@@ -1,0 +1,1164 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>2026 美国 FBA 费用测算器</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f7f8fb;
+      --panel: #ffffff;
+      --panel-2: #fdfefe;
+      --text: #16202a;
+      --muted: #607080;
+      --line: #dce4ec;
+      --line-strong: #c6d2dd;
+      --accent: #146eb4;
+      --accent-2: #ff9900;
+      --good: #0f8a5f;
+      --warn: #b45309;
+      --bad: #b42318;
+      --shadow: 0 18px 50px rgba(31, 48, 68, 0.08);
+      --radius: 8px;
+      --focus: 0 0 0 3px rgba(20, 110, 180, 0.18);
+      font-family: Inter, "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+      line-height: 1.45;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    .app {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 28px;
+      line-height: 1.18;
+      letter-spacing: 0;
+      text-wrap: balance;
+    }
+
+    .title-line {
+      display: inline;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      max-width: 760px;
+    }
+
+    .source-chip {
+      flex: 0 0 auto;
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 999px;
+      color: var(--muted);
+      padding: 8px 12px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(360px, 450px) 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 18px 0;
+    }
+
+    .panel h2 {
+      margin: 0;
+      font-size: 17px;
+      letter-spacing: 0;
+    }
+
+    .form {
+      padding: 16px 18px 18px;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .field {
+      display: grid;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .input-with-unit {
+      position: relative;
+    }
+
+    .input-with-unit input {
+      padding-right: 48px;
+    }
+
+    .unit-suffix {
+      position: absolute;
+      right: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      pointer-events: none;
+    }
+
+    label {
+      font-size: 13px;
+      color: #324252;
+      font-weight: 650;
+    }
+
+    .hint {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 400;
+    }
+
+    input,
+    select {
+      width: 100%;
+      min-height: 42px;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      background: #fff;
+      color: var(--text);
+      padding: 9px 11px;
+      outline: none;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    input:focus,
+    select:focus,
+    button:focus-visible {
+      border-color: var(--accent);
+      box-shadow: var(--focus);
+      outline: none;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .segmented button {
+      min-height: 42px;
+      border: 0;
+      border-right: 1px solid var(--line);
+      background: transparent;
+      color: #405164;
+      cursor: pointer;
+      font-weight: 650;
+    }
+
+    .segmented button:last-child {
+      border-right: 0;
+    }
+
+    .segmented button.active {
+      background: #eaf4ff;
+      color: #0d5f9f;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      border: 1px solid var(--line);
+      background: #fbfcfe;
+      border-radius: 8px;
+      padding: 11px 12px;
+      margin: 6px 0 14px;
+    }
+
+    .check-row input {
+      width: 18px;
+      min-height: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--accent);
+    }
+
+    .check-row span {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-top: 4px;
+    }
+
+    .btn {
+      border: 1px solid transparent;
+      border-radius: 7px;
+      min-height: 42px;
+      padding: 9px 13px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn.secondary {
+      background: #fff;
+      color: #243444;
+      border-color: var(--line-strong);
+    }
+
+    .result {
+      padding: 18px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .fee-card {
+      border: 1px solid #cfe2f3;
+      background: #f5faff;
+      border-radius: 8px;
+      padding: 18px;
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) auto;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .fee-label {
+      color: #486176;
+      font-size: 13px;
+      font-weight: 750;
+      margin-bottom: 3px;
+    }
+
+    .fee-value {
+      font-size: 40px;
+      line-height: 1;
+      font-weight: 800;
+      letter-spacing: 0;
+      color: #0f4d7f;
+    }
+
+    .fee-side {
+      text-align: right;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 26px;
+      border-radius: 999px;
+      padding: 3px 9px;
+      background: #fff7e8;
+      color: #8a5200;
+      border: 1px solid #ffe0a6;
+      font-weight: 750;
+      font-size: 12px;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel-2);
+      padding: 12px;
+      min-height: 82px;
+    }
+
+    .metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
+    .metric strong {
+      display: block;
+      font-size: 18px;
+      line-height: 1.2;
+    }
+
+    .notes {
+      display: grid;
+      gap: 8px;
+    }
+
+    .note {
+      border-left: 3px solid var(--accent);
+      background: #fbfcfe;
+      padding: 9px 11px;
+      border-radius: 0 7px 7px 0;
+      color: #34495c;
+      font-size: 13px;
+    }
+
+    .note.warn {
+      border-left-color: var(--warn);
+      background: #fffaf2;
+      color: #72410a;
+    }
+
+    .note.bad {
+      border-left-color: var(--bad);
+      background: #fff5f4;
+      color: #84231b;
+    }
+
+    .details {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .table-wrap {
+      overflow: auto;
+      border-top: 1px solid var(--line);
+      margin-top: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 560px;
+      font-size: 13px;
+    }
+
+    th,
+    td {
+      border-bottom: 1px solid var(--line);
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #f7f9fb;
+      color: #425467;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    td:last-child,
+    th:last-child {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .compact {
+      padding: 16px 18px 18px;
+    }
+
+    .compact p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .formula-list {
+      display: grid;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .formula-list div {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px dashed var(--line);
+      padding-bottom: 8px;
+      color: #34495c;
+      font-size: 13px;
+    }
+
+    .formula-list strong {
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .footer-note {
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 980px) {
+      .app {
+        padding: 16px;
+      }
+
+      .topbar {
+        display: block;
+      }
+
+      .source-chip {
+        display: inline-flex;
+        margin-top: 12px;
+      }
+
+      .grid,
+      .details {
+        grid-template-columns: 1fr;
+      }
+
+      .metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 560px) {
+      h1 {
+        font-size: 23px;
+      }
+
+      .title-line {
+        display: block;
+      }
+
+      .field-grid,
+      .segmented,
+      .metrics,
+      .fee-card {
+        grid-template-columns: 1fr;
+      }
+
+      .fee-side {
+        text-align: left;
+      }
+
+      .actions {
+        display: grid;
+      }
+
+      .btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="topbar" aria-labelledby="page-title">
+      <div>
+        <h1 id="page-title"><span class="title-line">2026 美国 FBA</span> <span class="title-line">费用测算器</span></h1>
+        <p class="subtitle">输入包装后尺寸、重量和售价，自动按 &lt;$10、$10-$50、&gt;$50 售价区间匹配美国站亚马逊物流配送费。</p>
+      </div>
+      <div class="source-chip">费率：美国站 FBA，2026 非旺季，按售价区间自动匹配</div>
+    </section>
+
+    <section class="grid" aria-label="测算区域">
+      <form class="panel form" id="calculator-form">
+        <div class="panel-header" style="padding:0 0 12px">
+          <h2>商品参数</h2>
+        </div>
+
+        <div class="field-grid">
+          <div class="field">
+            <label for="lengthCm">长 <span class="hint">包装后最长边</span></label>
+            <div class="input-with-unit"><input id="lengthCm" name="lengthCm" inputmode="decimal" type="number" min="0" step="0.01" value="24.5"><span class="unit-suffix">cm</span></div>
+          </div>
+          <div class="field">
+            <label for="widthCm">宽 <span class="hint">包装后中边</span></label>
+            <div class="input-with-unit"><input id="widthCm" name="widthCm" inputmode="decimal" type="number" min="0" step="0.01" value="13.5"><span class="unit-suffix">cm</span></div>
+          </div>
+          <div class="field">
+            <label for="heightCm">高 <span class="hint">包装后短边</span></label>
+            <div class="input-with-unit"><input id="heightCm" name="heightCm" inputmode="decimal" type="number" min="0" step="0.01" value="5.5"><span class="unit-suffix">cm</span></div>
+          </div>
+        </div>
+
+        <div class="field-grid">
+          <div class="field">
+            <label for="productG">产品重量 <span class="hint">不含外包装</span></label>
+            <div class="input-with-unit"><input id="productG" name="productG" inputmode="decimal" type="number" min="0" step="0.01" value="240"><span class="unit-suffix">g</span></div>
+          </div>
+          <div class="field">
+            <label for="packagingG">包装重量 <span class="hint">盒、袋、填充物</span></label>
+            <div class="input-with-unit"><input id="packagingG" name="packagingG" inputmode="decimal" type="number" min="0" step="0.01" value="0"><span class="unit-suffix">g</span></div>
+          </div>
+          <div class="field">
+            <label for="priceUsd">售价 <span class="hint">自动判断费率区间</span></label>
+            <div class="input-with-unit"><input id="priceUsd" name="priceUsd" inputmode="decimal" type="number" min="0" step="0.01" value="25"><span class="unit-suffix">USD</span></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>商品类型</label>
+          <div class="segmented" role="tablist" aria-label="商品类型">
+            <button type="button" class="active" data-category="general" role="tab" aria-selected="true">普货</button>
+            <button type="button" data-category="apparel" role="tab" aria-selected="false">服装</button>
+            <button type="button" data-category="dangerous" role="tab" aria-selected="false">危险品/带电</button>
+          </div>
+          <input id="category" name="category" class="visually-hidden" value="general">
+        </div>
+
+        <div class="field">
+          <label for="period">计费期间</label>
+          <select id="period" name="period">
+            <option value="nonPeak2026">2026 非旺季：自 2026-01-15 起</option>
+          </select>
+        </div>
+
+        <label class="check-row" for="applySurcharge">
+          <input id="applySurcharge" name="applySurcharge" type="checkbox" checked>
+          <span><strong>计入 3.5% 燃油与物流附加费</strong><br>2026-04-17 起美国站 FBA 配送费需叠加，当前测算默认开启。</span>
+        </label>
+
+        <div class="actions">
+          <button class="btn primary" type="submit">重新计算</button>
+          <button class="btn secondary" type="button" id="reset-example">恢复示例</button>
+          <button class="btn secondary" type="button" id="copy-result">复制结果</button>
+        </div>
+      </form>
+
+      <section class="panel result" aria-live="polite" aria-label="测算结果">
+        <div class="fee-card">
+          <div>
+            <div class="fee-label">预计配送费</div>
+            <div class="fee-value" id="totalFee">$0.00</div>
+          </div>
+          <div class="fee-side">
+            <div id="baseFee">基础费 $0.00</div>
+            <div id="surchargeFee">附加费 $0.00</div>
+          </div>
+        </div>
+
+        <div class="metrics">
+          <div class="metric">
+            <span>售价区间</span>
+            <strong id="priceBandName">-</strong>
+          </div>
+          <div class="metric">
+            <span>尺寸分段</span>
+            <strong id="tierName">-</strong>
+          </div>
+          <div class="metric">
+            <span>发货重量</span>
+            <strong id="billableWeight">-</strong>
+          </div>
+          <div class="metric">
+            <span>体积重量</span>
+            <strong id="dimWeight">-</strong>
+          </div>
+          <div class="metric">
+            <span>包装后重量</span>
+            <strong id="unitWeight">-</strong>
+          </div>
+        </div>
+
+        <div class="notes" id="notes"></div>
+      </section>
+    </section>
+
+    <section class="details">
+      <section class="panel compact">
+        <h2>计算过程</h2>
+        <div class="formula-list" id="formulaList"></div>
+        <p>体积重量公式为长 x 宽 x 高 / 139，单位为英寸和磅。大号标准、小号大件、大号大件、超大件按商品重量和体积重量取较大值；小号标准和 150 磅以上超大件按商品重量计费。</p>
+      </section>
+
+      <section class="panel compact">
+        <h2>当前费率行</h2>
+        <div class="table-wrap">
+          <table aria-label="当前命中的费率行">
+            <thead>
+              <tr>
+                <th>类型</th>
+                <th>售价区间</th>
+                <th>分段</th>
+                <th>发货重量范围</th>
+                <th>基础费率</th>
+              </tr>
+            </thead>
+            <tbody id="rateRow"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <p class="footer-note">此工具估算美国站 2026 非旺季 FBA 配送费，不包含月度仓储费、入库配置服务费、退货处理费、长期仓储费、移除费、特大号处理附加费或类目佣金。带电商品未必一定按危险品计费，最终以亚马逊后台商品危险品审核结果为准。</p>
+  </main>
+
+  <script>
+    const IN_PER_CM = 1 / 2.54;
+    const LB_PER_GRAM = 1 / 453.59237;
+    const OZ_PER_LB = 16;
+    const SURCHARGE_RATE = 0.035;
+
+    const labels = {
+      general: "普货",
+      apparel: "服装",
+      dangerous: "危险品/带电",
+      nonPeak2026: "2026 非旺季",
+      peak2025: "2025 旺季",
+      nonPeak2025: "2025 非旺季"
+    };
+
+    const tierLabels = {
+      smallStandard: "小号标准",
+      largeStandard: "大号标准",
+      smallBulky: "小号大件",
+      largeBulky: "大号大件",
+      extra050: "超大件：0 至 50 磅",
+      extra5070: "超大件：50 至 70 磅",
+      extra70150: "超大件：70 至 150 磅",
+      extra150: "超大件：150 磅以上"
+    };
+
+    const standardRows = {
+      general: {
+        smallStandard: [
+          { maxOz: 2, fees: { nonPeak2025: 2.29, nonPeak2026: 2.43, peak2025: 2.48 }, label: "不超过 2 盎司" },
+          { maxOz: 4, fees: { nonPeak2025: 2.38, nonPeak2026: 2.49, peak2025: 2.57 }, label: "2 至 4 盎司" },
+          { maxOz: 6, fees: { nonPeak2025: 2.47, nonPeak2026: 2.56, peak2025: 2.67 }, label: "4 至 6 盎司" },
+          { maxOz: 8, fees: { nonPeak2025: 2.56, nonPeak2026: 2.66, peak2025: 2.76 }, label: "6 至 8 盎司" },
+          { maxOz: 10, fees: { nonPeak2025: 2.66, nonPeak2026: 2.77, peak2025: 2.87 }, label: "8 至 10 盎司" },
+          { maxOz: 12, fees: { nonPeak2025: 2.76, nonPeak2026: 2.82, peak2025: 2.97 }, label: "10 至 12 盎司" },
+          { maxOz: 14, fees: { nonPeak2025: 2.83, nonPeak2026: 2.92, peak2025: 3.05 }, label: "12 至 14 盎司" },
+          { maxOz: 16, fees: { nonPeak2025: 2.88, nonPeak2026: 2.95, peak2025: 3.10 }, label: "14 至 16 盎司" }
+        ],
+        largeStandard: [
+          { maxLb: 0.25, fees: { nonPeak2025: 2.91, nonPeak2026: 2.91, peak2025: 3.15 }, label: "不超过 4 盎司" },
+          { maxLb: 0.5, fees: { nonPeak2025: 3.13, nonPeak2026: 3.13, peak2025: 3.39 }, label: "4 至 8 盎司" },
+          { maxLb: 0.75, fees: { nonPeak2025: 3.38, nonPeak2026: 3.38, peak2025: 3.66 }, label: "8 至 12 盎司" },
+          { maxLb: 1, fees: { nonPeak2025: 3.78, nonPeak2026: 3.78, peak2025: 4.07 }, label: "12 至 16 盎司" },
+          { maxLb: 1.25, fees: { nonPeak2025: 4.22, nonPeak2026: 4.22, peak2025: 4.52 }, label: "1 至 1.25 磅" },
+          { maxLb: 1.5, fees: { nonPeak2025: 4.60, nonPeak2026: 4.60, peak2025: 4.91 }, label: "1.25 至 1.5 磅" },
+          { maxLb: 1.75, fees: { nonPeak2025: 4.75, nonPeak2026: 4.75, peak2025: 5.07 }, label: "1.5 至 1.75 磅" },
+          { maxLb: 2, fees: { nonPeak2025: 5.00, nonPeak2026: 5.00, peak2025: 5.33 }, label: "1.75 至 2 磅" },
+          { maxLb: 2.25, fees: { nonPeak2025: 5.10, nonPeak2026: 5.10, peak2025: 5.47 }, label: "2 至 2.25 磅" },
+          { maxLb: 2.5, fees: { nonPeak2025: 5.28, nonPeak2026: 5.28, peak2025: 5.67 }, label: "2.25 至 2.5 磅" },
+          { maxLb: 2.75, fees: { nonPeak2025: 5.44, nonPeak2026: 5.44, peak2025: 5.84 }, label: "2.5 至 2.75 磅" },
+          { maxLb: 3, fees: { nonPeak2025: 5.85, nonPeak2026: 5.85, peak2025: 6.26 }, label: "2.75 至 3 磅" }
+        ],
+        over3: { base: { nonPeak2025: 6.15, nonPeak2026: 6.15, peak2025: 6.69 }, intervalLb: 0.25, add: 0.08, label: "3 至 20 磅" }
+      },
+      apparel: {
+        smallStandard: [
+          { maxOz: 2, fees: { nonPeak2025: 2.50, nonPeak2026: 2.62, peak2025: 2.73 }, label: "不超过 2 盎司" },
+          { maxOz: 4, fees: { nonPeak2025: 2.50, nonPeak2026: 2.64, peak2025: 2.73 }, label: "2 至 4 盎司" },
+          { maxOz: 6, fees: { nonPeak2025: 2.65, nonPeak2026: 2.68, peak2025: 2.90 }, label: "4 至 6 盎司" },
+          { maxOz: 8, fees: { nonPeak2025: 2.65, nonPeak2026: 2.81, peak2025: 2.90 }, label: "6 至 8 盎司" },
+          { maxOz: 10, fees: { nonPeak2025: 2.95, nonPeak2026: 3.00, peak2025: 3.22 }, label: "8 至 10 盎司" },
+          { maxOz: 12, fees: { nonPeak2025: 2.95, nonPeak2026: 3.10, peak2025: 3.22 }, label: "10 至 12 盎司" },
+          { maxOz: 14, fees: { nonPeak2025: 3.21, nonPeak2026: 3.20, peak2025: 3.50 }, label: "12 至 14 盎司" },
+          { maxOz: 16, fees: { nonPeak2025: 3.21, nonPeak2026: 3.30, peak2025: 3.50 }, label: "14 至 16 盎司" }
+        ],
+        largeStandard: [
+          { maxLb: 0.25, fees: { nonPeak2025: 3.48, nonPeak2026: 3.48, peak2025: 3.79 }, label: "不超过 4 盎司" },
+          { maxLb: 0.5, fees: { nonPeak2025: 3.68, nonPeak2026: 3.68, peak2025: 4.00 }, label: "4 至 8 盎司" },
+          { maxLb: 0.75, fees: { nonPeak2025: 3.90, nonPeak2026: 3.90, peak2025: 4.23 }, label: "8 至 12 盎司" },
+          { maxLb: 1, fees: { nonPeak2025: 4.35, nonPeak2026: 4.35, peak2025: 4.69 }, label: "12 至 16 盎司" },
+          { maxLb: 1.25, fees: { nonPeak2025: 5.13, nonPeak2026: 5.05, peak2025: 5.50 }, label: "1 至 1.25 磅" },
+          { maxLb: 1.5, fees: { nonPeak2025: 5.13, nonPeak2026: 5.22, peak2025: 5.50 }, label: "1.25 至 1.5 磅" },
+          { maxLb: 1.75, fees: { nonPeak2025: 5.37, nonPeak2026: 5.32, peak2025: 5.76 }, label: "1.5 至 1.75 磅" },
+          { maxLb: 2, fees: { nonPeak2025: 5.37, nonPeak2026: 5.43, peak2025: 5.76 }, label: "1.75 至 2 磅" },
+          { maxLb: 2.25, fees: { nonPeak2025: 5.83, nonPeak2026: 5.78, peak2025: 6.27 }, label: "2 至 2.25 磅" },
+          { maxLb: 2.5, fees: { nonPeak2025: 5.83, nonPeak2026: 5.90, peak2025: 6.27 }, label: "2.25 至 2.5 磅" },
+          { maxLb: 2.75, fees: { nonPeak2025: 6.04, nonPeak2026: 5.95, peak2025: 6.50 }, label: "2.5 至 2.75 磅" },
+          { maxLb: 3, fees: { nonPeak2025: 6.04, nonPeak2026: 6.08, peak2025: 6.50 }, label: "2.75 至 3 磅" }
+        ],
+        over3: { base: { nonPeak2025: 6.15, nonPeak2026: 6.15, peak2025: 6.82 }, intervalLb: 0.5, add: 0.16, label: "3 至 20 磅" }
+      },
+      dangerous: {
+        smallStandard: [
+          { maxOz: 2, fees: { nonPeak2025: 3.26, nonPeak2026: 3.40, peak2025: 3.60 }, label: "不超过 2 盎司" },
+          { maxOz: 4, fees: { nonPeak2025: 3.32, nonPeak2026: 3.43, peak2025: 3.69 }, label: "2 至 4 盎司" },
+          { maxOz: 6, fees: { nonPeak2025: 3.39, nonPeak2026: 3.48, peak2025: 3.79 }, label: "4 至 6 盎司" },
+          { maxOz: 8, fees: { nonPeak2025: 3.45, nonPeak2026: 3.55, peak2025: 3.88 }, label: "6 至 8 盎司" },
+          { maxOz: 10, fees: { nonPeak2025: 3.53, nonPeak2026: 3.64, peak2025: 3.99 }, label: "8 至 10 盎司" },
+          { maxOz: 12, fees: { nonPeak2025: 3.59, nonPeak2026: 3.65, peak2025: 4.08 }, label: "10 至 12 盎司" },
+          { maxOz: 14, fees: { nonPeak2025: 3.64, nonPeak2026: 3.73, peak2025: 4.16 }, label: "12 至 14 盎司" },
+          { maxOz: 16, fees: { nonPeak2025: 3.70, nonPeak2026: 3.77, peak2025: 4.25 }, label: "14 至 16 盎司" }
+        ],
+        largeStandard: [
+          { maxLb: 0.25, fees: { nonPeak2025: 3.73, nonPeak2026: 3.73, peak2025: 4.32 }, label: "不超过 4 盎司" },
+          { maxLb: 0.5, fees: { nonPeak2025: 3.94, nonPeak2026: 3.94, peak2025: 4.56 }, label: "4 至 8 盎司" },
+          { maxLb: 0.75, fees: { nonPeak2025: 4.17, nonPeak2026: 4.17, peak2025: 4.82 }, label: "8 至 12 盎司" },
+          { maxLb: 1, fees: { nonPeak2025: 4.37, nonPeak2026: 4.37, peak2025: 5.04 }, label: "12 至 16 盎司" },
+          { maxLb: 1.25, fees: { nonPeak2025: 4.82, nonPeak2026: 4.82, peak2025: 5.51 }, label: "1 至 1.25 磅" },
+          { maxLb: 1.5, fees: { nonPeak2025: 5.20, nonPeak2026: 5.20, peak2025: 5.91 }, label: "1.25 至 1.5 磅" },
+          { maxLb: 1.75, fees: { nonPeak2025: 5.35, nonPeak2026: 5.35, peak2025: 6.08 }, label: "1.5 至 1.75 磅" },
+          { maxLb: 2, fees: { nonPeak2025: 5.49, nonPeak2026: 5.49, peak2025: 6.24 }, label: "1.75 至 2 磅" },
+          { maxLb: 2.25, fees: { nonPeak2025: 5.56, nonPeak2026: 5.56, peak2025: 6.33 }, label: "2 至 2.25 磅" },
+          { maxLb: 2.5, fees: { nonPeak2025: 5.74, nonPeak2026: 5.74, peak2025: 6.53 }, label: "2.25 至 2.5 磅" },
+          { maxLb: 2.75, fees: { nonPeak2025: 5.90, nonPeak2026: 5.90, peak2025: 6.70 }, label: "2.5 至 2.75 磅" },
+          { maxLb: 3, fees: { nonPeak2025: 6.31, nonPeak2026: 6.31, peak2025: 7.12 }, label: "2.75 至 3 磅" }
+        ],
+        over3: { base: { nonPeak2025: 6.61, nonPeak2026: 6.61, peak2025: 7.51 }, intervalLb: 0.25, add: 0.08, label: "3 至 20 磅" }
+      }
+    };
+
+    const bulkyRates = {
+      general: {
+        smallBulky: { base: { nonPeak2025: 8.84, nonPeak2026: 6.78, peak2025: 9.88 }, over: 1, stepLb: 1, add: 0.38, range: "0 至 50 磅" },
+        largeBulky: { base: { nonPeak2025: 8.84, nonPeak2026: 8.58, peak2025: 9.88 }, over: 1, stepLb: 1, add: 0.38, range: "0 至 50 磅" },
+        extra050: { base: { nonPeak2025: 25.56, nonPeak2026: 25.56, peak2025: 28.29 }, over: 1, stepLb: 1, add: 0.38, range: "0 至 50 磅" },
+        extra5070: { base: { nonPeak2025: 39.35, nonPeak2026: 36.55, peak2025: 42.16 }, over: 51, stepLb: 1, add: 0.75, range: "50 至 70 磅" },
+        extra70150: { base: { nonPeak2025: 54.04, nonPeak2026: 50.55, peak2025: 58.46 }, over: 71, stepLb: 1, add: 0.75, range: "70 至 150 磅" },
+        extra150: { base: { nonPeak2025: 194.18, nonPeak2026: 194.18, peak2025: 202.69 }, over: 151, stepLb: 1, add: 0.19, range: "150 磅以上" }
+      },
+      apparel: {
+        smallBulky: { base: { nonPeak2025: 8.84, nonPeak2026: 6.78, peak2025: 9.88 }, over: 1, stepLb: 1, add: 0.38, range: "0 至 50 磅" },
+        largeBulky: { base: { nonPeak2025: 8.84, nonPeak2026: 8.58, peak2025: 9.88 }, over: 1, stepLb: 1, add: 0.38, range: "0 至 50 磅" },
+        extra050: { base: { nonPeak2025: 25.56, nonPeak2026: 25.56, peak2025: 28.29 }, over: 1, stepLb: 1, add: 0.38, range: "0 至 50 磅" },
+        extra5070: { base: { nonPeak2025: 39.35, nonPeak2026: 36.55, peak2025: 42.16 }, over: 51, stepLb: 1, add: 0.75, range: "50 至 70 磅" },
+        extra70150: { base: { nonPeak2025: 54.04, nonPeak2026: 50.55, peak2025: 58.46 }, over: 71, stepLb: 1, add: 0.75, range: "70 至 150 磅" },
+        extra150: { base: { nonPeak2025: 194.18, nonPeak2026: 194.18, peak2025: 202.69 }, over: 151, stepLb: 1, add: 0.19, range: "150 磅以上" }
+      },
+      dangerous: {
+        smallBulky: { base: { nonPeak2025: 9.56, nonPeak2026: 7.50, peak2025: 11.12 }, over: 1, stepLb: 1, add: 0.38, range: "0 至 50 磅" },
+        largeBulky: { base: { nonPeak2025: 9.56, nonPeak2026: 9.30, peak2025: 11.12 }, over: 1, stepLb: 1, add: 0.38, range: "0 至 50 磅" },
+        extra050: { base: { nonPeak2025: 27.67, nonPeak2026: 27.67, peak2025: 31.71 }, over: 1, stepLb: 1, add: 0.38, range: "0 至 50 磅" },
+        extra5070: { base: { nonPeak2025: 42.56, nonPeak2026: 39.76, peak2025: 46.66 }, over: 51, stepLb: 1, add: 0.75, range: "50 至 70 磅" },
+        extra70150: { base: { nonPeak2025: 61.17, nonPeak2026: 57.68, peak2025: 67.53 }, over: 71, stepLb: 1, add: 0.75, range: "70 至 150 磅" },
+        extra150: { base: { nonPeak2025: 218.76, nonPeak2026: 218.76, peak2025: 230.84 }, over: 151, stepLb: 1, add: 0.19, range: "150 磅以上" }
+      }
+    };
+
+    const priceBandLabels = {
+      low: "低价商品：售价 < $10",
+      mid: "标准商品：$10 至 $50",
+      high: "高价商品：售价 > $50"
+    };
+
+    const standardPriceFees = {
+      general: {
+        smallStandard: {
+          mid: [3.32, 3.42, 3.45, 3.54, 3.68, 3.78, 3.91, 3.96],
+          high: [3.58, 3.68, 3.71, 3.80, 3.94, 4.04, 4.17, 4.22]
+        },
+        largeStandard: {
+          mid: [3.73, 3.95, 4.20, 4.60, 5.04, 5.42, 5.57, 5.82, 5.92, 6.10, 6.26, 6.67],
+          high: [3.99, 4.21, 4.46, 4.86, 5.30, 5.68, 5.83, 6.08, 6.18, 6.36, 6.52, 6.93]
+        },
+        over3: { mid: 6.97, high: 7.23 }
+      },
+      apparel: {
+        smallStandard: {
+          mid: [3.51, 3.54, 3.59, 3.69, 3.91, 4.09, 4.20, 4.25],
+          high: [3.77, 3.80, 3.85, 3.95, 4.17, 4.35, 4.46, 4.51]
+        },
+        largeStandard: {
+          mid: [4.30, 4.50, 4.72, 5.17, 5.87, 6.04, 6.14, 6.25, 6.60, 6.72, 6.77, 6.90],
+          high: [4.56, 4.76, 4.98, 5.43, 6.13, 6.30, 6.40, 6.51, 6.86, 6.98, 7.03, 7.16]
+        },
+        over3: { mid: 6.97, high: 7.23 }
+      },
+      dangerous: {
+        smallStandard: {
+          mid: [4.29, 4.36, 4.37, 4.43, 4.55, 4.61, 4.72, 4.78],
+          high: [4.55, 4.62, 4.63, 4.69, 4.81, 4.87, 4.98, 5.04]
+        },
+        largeStandard: {
+          mid: [4.55, 4.76, 4.99, 5.19, 5.64, 6.02, 6.17, 6.31, 6.38, 6.56, 6.72, 7.13],
+          high: [4.81, 5.02, 5.25, 5.45, 5.90, 6.28, 6.43, 6.57, 6.64, 6.82, 6.98, 7.39]
+        },
+        over3: { mid: 7.43, high: 7.69 }
+      }
+    };
+
+    const bulkyPriceBases = {
+      general: {
+        smallBulky: { mid: 7.55, high: 7.55 },
+        largeBulky: { mid: 9.35, high: 9.35 },
+        extra050: { mid: 26.33, high: 26.33 },
+        extra5070: { mid: 37.32, high: 37.32 },
+        extra70150: { mid: 51.32, high: 51.32 },
+        extra150: { mid: 194.95, high: 194.95 }
+      },
+      apparel: {
+        smallBulky: { mid: 7.55, high: 7.55 },
+        largeBulky: { mid: 9.35, high: 9.35 },
+        extra050: { mid: 26.33, high: 26.33 },
+        extra5070: { mid: 37.32, high: 37.32 },
+        extra70150: { mid: 51.32, high: 51.32 },
+        extra150: { mid: 194.95, high: 194.95 }
+      },
+      dangerous: {
+        smallBulky: { mid: 8.27, high: 8.27 },
+        largeBulky: { mid: 10.07, high: 10.07 },
+        extra050: { mid: 28.44, high: 28.44 },
+        extra5070: { mid: 40.53, high: 40.53 },
+        extra70150: { mid: 58.45, high: 58.45 },
+        extra150: { mid: 219.53, high: 219.53 }
+      }
+    };
+
+    const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+
+    const form = document.getElementById("calculator-form");
+    const fields = ["lengthCm", "widthCm", "heightCm", "productG", "packagingG", "priceUsd", "period", "applySurcharge"];
+    const categoryInput = document.getElementById("category");
+
+    function dollars(value) {
+      return money.format(roundCents(value));
+    }
+
+    function roundCents(value) {
+      return Math.round((value + Number.EPSILON) * 100) / 100;
+    }
+
+    function getPriceBand(priceUsd) {
+      if (priceUsd < 10) return "low";
+      if (priceUsd <= 50) return "mid";
+      return "high";
+    }
+
+    function readNumber(id) {
+      const value = Number(document.getElementById(id).value);
+      return Number.isFinite(value) ? value : 0;
+    }
+
+    function sortDimsInches(lengthCm, widthCm, heightCm) {
+      return [lengthCm, widthCm, heightCm].map(value => value * IN_PER_CM).sort((a, b) => b - a);
+    }
+
+    function dimWeightLb(sortedDims, applyMinimum) {
+      const [length, width, height] = sortedDims;
+      const billableWidth = applyMinimum ? Math.max(width, 2) : width;
+      const billableHeight = applyMinimum ? Math.max(height, 2) : height;
+      return (length * billableWidth * billableHeight) / 139;
+    }
+
+    function lengthPlusGirth(sortedDims) {
+      const [length, width, height] = sortedDims;
+      return length + 2 * (width + height);
+    }
+
+    function classifyTier(sortedDims, unitWeightLb) {
+      const [length, width, height] = sortedDims;
+      const rawDimLb = dimWeightLb(sortedDims, false);
+      const adjustedDimLb = dimWeightLb(sortedDims, true);
+      const lpg = lengthPlusGirth(sortedDims);
+
+      if (length <= 15 && width <= 12 && height <= 0.75 && unitWeightLb <= 1) {
+        return { tier: "smallStandard", tierWeightLb: unitWeightLb, dimLb: rawDimLb, lpg };
+      }
+
+      const tierWeightLb = Math.max(unitWeightLb, adjustedDimLb);
+
+      if (length <= 18 && width <= 14 && height <= 8 && tierWeightLb <= 20) {
+        return { tier: "largeStandard", tierWeightLb, dimLb: adjustedDimLb, lpg };
+      }
+
+      if (length <= 37 && width <= 28 && height <= 20 && lpg <= 130 && tierWeightLb <= 50) {
+        return { tier: "smallBulky", tierWeightLb, dimLb: adjustedDimLb, lpg };
+      }
+
+      if (length <= 59 && width <= 33 && height <= 33 && lpg <= 130 && tierWeightLb <= 50) {
+        return { tier: "largeBulky", tierWeightLb, dimLb: adjustedDimLb, lpg };
+      }
+
+      if (tierWeightLb <= 50) return { tier: "extra050", tierWeightLb, dimLb: adjustedDimLb, lpg };
+      if (tierWeightLb <= 70) return { tier: "extra5070", tierWeightLb, dimLb: adjustedDimLb, lpg };
+      if (tierWeightLb <= 150) return { tier: "extra70150", tierWeightLb, dimLb: adjustedDimLb, lpg };
+      return { tier: "extra150", tierWeightLb, dimLb: adjustedDimLb, lpg };
+    }
+
+    function billedWeightForFee(tier, tierWeightLb, unitWeightLb) {
+      if (tier === "smallStandard") {
+        return { valueLb: unitWeightLb, display: `${Math.ceil(unitWeightLb * OZ_PER_LB * 100) / 100} oz`, basis: "小号标准按包装后重量计费" };
+      }
+      if (tier === "extra150") {
+        return { valueLb: unitWeightLb, display: `${unitWeightLb.toFixed(2)} lb`, basis: "150 磅以上超大件按包装后重量计费" };
+      }
+      return { valueLb: tierWeightLb, display: `${tierWeightLb.toFixed(2)} lb`, basis: "按包装后重量和体积重量取较大值" };
+    }
+
+    function feeForStandard(category, tier, feeWeightLb, period, priceBand) {
+      const rows = standardRows[category][tier];
+      if (tier === "smallStandard") {
+        const weightOz = feeWeightLb * OZ_PER_LB;
+        let rowIndex = rows.findIndex(item => weightOz <= item.maxOz + 1e-9);
+        if (rowIndex === -1) rowIndex = rows.length - 1;
+        const row = rows[rowIndex];
+        const fee = priceBand === "low" ? row.fees[period] : standardPriceFees[category][tier][priceBand][rowIndex];
+        return { fee, rowLabel: row.label, formula: `${weightOz.toFixed(2)} oz 命中 ${row.label}` };
+      }
+
+      if (feeWeightLb <= 3 + 1e-9) {
+        let rowIndex = rows.findIndex(item => feeWeightLb <= item.maxLb + 1e-9);
+        if (rowIndex === -1) rowIndex = rows.length - 1;
+        const row = rows[rowIndex];
+        const fee = priceBand === "low" ? row.fees[period] : standardPriceFees[category][tier][priceBand][rowIndex];
+        return { fee, rowLabel: row.label, formula: `${feeWeightLb.toFixed(2)} lb 命中 ${row.label}` };
+      }
+
+      const over = standardRows[category].over3;
+      const steps = Math.ceil((feeWeightLb - 3) / over.intervalLb - 1e-9);
+      const base = priceBand === "low" ? over.base[period] : standardPriceFees[category].over3[priceBand];
+      const fee = base + Math.max(0, steps) * over.add;
+      const stepLabel = over.intervalLb === 0.5 ? "每半磅" : "每 4 盎司";
+      return {
+        fee,
+        rowLabel: `${over.label}，${stepLabel}加收 ${money.format(over.add)}`,
+        formula: `${money.format(base)} + ${Math.max(0, steps)} x ${money.format(over.add)}`
+      };
+    }
+
+    function feeForBulky(category, tier, feeWeightLb, period, priceBand) {
+      const rate = bulkyRates[category][tier];
+      const roundedWeight = Math.ceil(feeWeightLb - 1e-9);
+      const steps = Math.max(0, Math.ceil((roundedWeight - rate.over) / rate.stepLb - 1e-9));
+      const base = priceBand === "low" ? rate.base[period] : bulkyPriceBases[category][tier][priceBand];
+      const fee = base + steps * rate.add;
+      return {
+        fee,
+        rowLabel: `${rate.range}，超出首重 ${rate.over} lb 后每磅加收 ${money.format(rate.add)}`,
+        formula: `${money.format(base)} + ${steps} x ${money.format(rate.add)}（按 ${roundedWeight} lb 进位）`
+      };
+    }
+
+    function calculate() {
+      const lengthCm = readNumber("lengthCm");
+      const widthCm = readNumber("widthCm");
+      const heightCm = readNumber("heightCm");
+      const productG = readNumber("productG");
+      const packagingG = readNumber("packagingG");
+      const priceUsd = readNumber("priceUsd");
+      const period = document.getElementById("period").value;
+      const category = categoryInput.value;
+      const applySurcharge = document.getElementById("applySurcharge").checked;
+      const priceBand = getPriceBand(priceUsd);
+
+      const errors = [];
+      if (lengthCm <= 0 || widthCm <= 0 || heightCm <= 0) errors.push("请填写大于 0 的包装后长、宽、高。");
+      if (productG < 0 || packagingG < 0 || productG + packagingG <= 0) errors.push("产品重量和包装重量相加必须大于 0。");
+
+      if (errors.length) {
+        renderEmpty(errors);
+        return;
+      }
+
+      const sortedDims = sortDimsInches(lengthCm, widthCm, heightCm);
+      const unitWeightLb = (productG + packagingG) * LB_PER_GRAM;
+      const classification = classifyTier(sortedDims, unitWeightLb);
+      const feeWeight = billedWeightForFee(classification.tier, classification.tierWeightLb, unitWeightLb);
+      const standardTier = classification.tier === "smallStandard" || classification.tier === "largeStandard";
+      const feeResult = standardTier
+        ? feeForStandard(category, classification.tier, feeWeight.valueLb, period, priceBand)
+        : feeForBulky(category, classification.tier, feeWeight.valueLb, period, priceBand);
+
+      const surcharge = applySurcharge ? feeResult.fee * SURCHARGE_RATE : 0;
+      const total = feeResult.fee + surcharge;
+
+      renderResult({
+        category,
+        period,
+        priceUsd,
+        priceBand,
+        sortedDims,
+        unitWeightLb,
+        classification,
+        feeWeight,
+        feeResult,
+        surcharge,
+        total,
+        applySurcharge
+      });
+    }
+
+    function renderEmpty(messages) {
+      document.getElementById("totalFee").textContent = "$0.00";
+      document.getElementById("baseFee").textContent = "基础费 $0.00";
+      document.getElementById("surchargeFee").textContent = "附加费 $0.00";
+      document.getElementById("priceBandName").textContent = "-";
+      document.getElementById("tierName").textContent = "-";
+      document.getElementById("billableWeight").textContent = "-";
+      document.getElementById("dimWeight").textContent = "-";
+      document.getElementById("unitWeight").textContent = "-";
+      document.getElementById("notes").innerHTML = messages.map(message => `<div class="note bad">${message}</div>`).join("");
+      document.getElementById("formulaList").innerHTML = "";
+      document.getElementById("rateRow").innerHTML = "";
+    }
+
+    function renderResult(data) {
+      const { category, period, priceUsd, priceBand, sortedDims, unitWeightLb, classification, feeWeight, feeResult, surcharge, total } = data;
+      const [length, width, height] = sortedDims;
+
+      document.getElementById("totalFee").textContent = dollars(total);
+      document.getElementById("baseFee").textContent = `基础费 ${dollars(feeResult.fee)}`;
+      document.getElementById("surchargeFee").textContent = `附加费 ${dollars(surcharge)}`;
+      document.getElementById("priceBandName").textContent = priceBandLabels[priceBand];
+      document.getElementById("tierName").textContent = tierLabels[classification.tier];
+      document.getElementById("billableWeight").textContent = feeWeight.display;
+      document.getElementById("dimWeight").textContent = `${classification.dimLb.toFixed(2)} lb`;
+      document.getElementById("unitWeight").textContent = `${unitWeightLb.toFixed(2)} lb`;
+
+      const notes = [];
+      if (category === "dangerous") {
+        notes.push({ type: "warn", text: "带电商品不一定都按危险品计费；只有被亚马逊判定为危险品时才应选择危险品/带电费率。" });
+      }
+      if (classification.tier.startsWith("extra") && (length > 96 || classification.lpg > 130)) {
+        notes.push({ type: "warn", text: "最长边超过 96 英寸或长加围长超过 130 英寸，可能产生特大号处理附加费；本工具未计入该附加费。" });
+      }
+      notes.push({ type: "", text: `售价 ${dollars(priceUsd)} 命中 ${priceBandLabels[priceBand]}；${labels[category]}，${labels[period]}，${tierLabels[classification.tier]}：${feeResult.rowLabel}。` });
+
+      document.getElementById("notes").innerHTML = notes.map(note => `<div class="note ${note.type}">${note.text}</div>`).join("");
+
+      document.getElementById("formulaList").innerHTML = [
+        ["英寸尺寸", `${length.toFixed(2)} x ${width.toFixed(2)} x ${height.toFixed(2)} in`],
+        ["长加围长", `${classification.lpg.toFixed(2)} in`],
+        ["包装后重量", `${unitWeightLb.toFixed(2)} lb / ${(unitWeightLb * OZ_PER_LB).toFixed(2)} oz`],
+        ["体积重量", `${classification.dimLb.toFixed(2)} lb`],
+        ["售价区间", priceBandLabels[priceBand]],
+        ["计费重量依据", feeWeight.basis],
+        ["基础费计算", feeResult.formula],
+        ["3.5% 附加费", surcharge > 0 ? `${dollars(feeResult.fee)} x 3.5% = ${dollars(surcharge)}` : "未叠加"]
+      ].map(([key, value]) => `<div><span>${key}</span><strong>${value}</strong></div>`).join("");
+
+      document.getElementById("rateRow").innerHTML = `
+        <tr>
+          <td>${labels[category]}</td>
+          <td>${priceBandLabels[priceBand]}</td>
+          <td>${tierLabels[classification.tier]}</td>
+          <td>${feeResult.rowLabel}</td>
+          <td>${dollars(feeResult.fee)}</td>
+        </tr>
+      `;
+    }
+
+    function resetExample() {
+      document.getElementById("lengthCm").value = "24.5";
+      document.getElementById("widthCm").value = "13.5";
+      document.getElementById("heightCm").value = "5.5";
+      document.getElementById("productG").value = "240";
+      document.getElementById("packagingG").value = "0";
+      document.getElementById("priceUsd").value = "25";
+      document.getElementById("period").value = "nonPeak2026";
+      document.getElementById("applySurcharge").checked = true;
+      setCategory("general");
+      calculate();
+    }
+
+    function setCategory(category) {
+      categoryInput.value = category;
+      document.querySelectorAll("[data-category]").forEach(button => {
+        const active = button.dataset.category === category;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-selected", String(active));
+      });
+    }
+
+    async function copyResult() {
+      const text = [
+        `预计配送费：${document.getElementById("totalFee").textContent}`,
+        document.getElementById("baseFee").textContent,
+        document.getElementById("surchargeFee").textContent,
+        `尺寸分段：${document.getElementById("tierName").textContent}`,
+        `发货重量：${document.getElementById("billableWeight").textContent}`,
+        `体积重量：${document.getElementById("dimWeight").textContent}`,
+        `包装后重量：${document.getElementById("unitWeight").textContent}`
+      ].join("\n");
+
+      try {
+        await navigator.clipboard.writeText(text);
+        document.getElementById("copy-result").textContent = "已复制";
+        setTimeout(() => document.getElementById("copy-result").textContent = "复制结果", 1200);
+      } catch {
+        window.prompt("复制下面的结果", text);
+      }
+    }
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      calculate();
+    });
+
+    fields.forEach(id => {
+      const element = document.getElementById(id);
+      element.addEventListener("input", calculate);
+      element.addEventListener("change", calculate);
+    });
+
+    document.querySelectorAll("[data-category]").forEach(button => {
+      button.addEventListener("click", () => {
+        setCategory(button.dataset.category);
+        calculate();
+      });
+    });
+
+    document.getElementById("reset-example").addEventListener("click", resetExample);
+    document.getElementById("copy-result").addEventListener("click", copyResult);
+
+    resetExample();
+  </script>
+</body>
+</html>
