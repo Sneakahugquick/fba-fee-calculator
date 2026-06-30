@@ -861,6 +861,12 @@
     const LB_PER_GRAM = 1 / 453.59237;
     const OZ_PER_LB = 16;
     const SURCHARGE_RATE = 0.035;
+    const SMALL_STANDARD_LIMITS = {
+      lengthIn: 15,
+      widthIn: 12,
+      heightIn: 0.75,
+      weightLb: 1
+    };
 
     const labels = {
       general: "普货",
@@ -1107,6 +1113,14 @@
       return value >= 0 ? "money-positive" : "money-negative";
     }
 
+    function inchesToCm(value) {
+      return value / IN_PER_CM;
+    }
+
+    function lbToGram(value) {
+      return value / LB_PER_GRAM;
+    }
+
     function getPriceBand(priceUsd) {
       if (priceUsd < 10) return "low";
       if (priceUsd <= 50) return "mid";
@@ -1132,6 +1146,41 @@
     function lengthPlusGirth(sortedDims) {
       const [length, width, height] = sortedDims;
       return length + 2 * (width + height);
+    }
+
+    function smallStandardBoundaryNote(sortedDims, unitWeightLb, tier) {
+      if (tier === "smallStandard") return "";
+
+      const [length, width, height] = sortedDims;
+      const nearSmallStandard =
+        length <= SMALL_STANDARD_LIMITS.lengthIn + 0.5 &&
+        width <= SMALL_STANDARD_LIMITS.widthIn + 0.5 &&
+        height <= SMALL_STANDARD_LIMITS.heightIn + 0.5 &&
+        unitWeightLb <= SMALL_STANDARD_LIMITS.weightLb + 0.25;
+
+      if (!nearSmallStandard) return "";
+
+      const checks = [
+        { label: "最长边", value: length, limit: SMALL_STANDARD_LIMITS.lengthIn },
+        { label: "次长边", value: width, limit: SMALL_STANDARD_LIMITS.widthIn },
+        { label: "最短边", value: height, limit: SMALL_STANDARD_LIMITS.heightIn },
+        { label: "包装后重量", value: unitWeightLb, limit: SMALL_STANDARD_LIMITS.weightLb, weight: true }
+      ];
+      const misses = checks.filter(item => item.value > item.limit + 1e-9);
+
+      if (!misses.length) return "";
+
+      const missText = misses.map(item => {
+        if (item.weight) {
+          const overG = lbToGram(item.value - item.limit);
+          return `${item.label} ${lbToGram(item.value).toFixed(0)} g / ${item.value.toFixed(2)} lb，超过上限 ${lbToGram(item.limit).toFixed(0)} g / ${item.limit.toFixed(2)} lb 约 ${overG.toFixed(0)} g`;
+        }
+
+        const overCm = inchesToCm(item.value - item.limit);
+        return `${item.label} ${inchesToCm(item.value).toFixed(2)} cm / ${item.value.toFixed(3)} in，超过上限 ${inchesToCm(item.limit).toFixed(2)} cm / ${item.limit.toFixed(2)} in 约 ${overCm.toFixed(2)} cm`;
+      }).join("；");
+
+      return `小号标准边界：最短边上限是 ${inchesToCm(SMALL_STANDARD_LIMITS.heightIn).toFixed(2)} cm / 0.75 in，当前最短边 ${inchesToCm(height).toFixed(2)} cm / ${height.toFixed(3)} in；本次未命中小号标准的原因是 ${missText}。`;
     }
 
     function classifyTier(sortedDims, unitWeightLb) {
@@ -1583,6 +1632,10 @@
       if (classification.tier.startsWith("extra") && (length > 96 || classification.lpg > 130)) {
         notes.push({ type: "warn", text: "最长边超过 96 英寸或长加围长超过 130 英寸，可能产生特大号处理附加费；本工具未计入该附加费。" });
       }
+      const smallStandardNote = smallStandardBoundaryNote(sortedDims, unitWeightLb, classification.tier);
+      if (smallStandardNote) {
+        notes.push({ type: "warn", text: smallStandardNote });
+      }
       notes.push({ type: "", text: `售价 ${dollars(priceUsd)} 命中 ${priceBandLabels[priceBand]}；${labels[category]}，${labels[period]}，${tierLabels[classification.tier]}：${feeResult.rowLabel}。` });
 
       document.getElementById("notes").innerHTML = notes.map(note => `<div class="note ${note.type}">${note.text}</div>`).join("");
@@ -1651,6 +1704,7 @@
         `发货重量：${document.getElementById("billableWeight").textContent}`,
         `体积重量：${document.getElementById("dimWeight").textContent}`,
         `包装后重量：${document.getElementById("unitWeight").textContent}`,
+        `提示：${document.getElementById("notes").innerText}`,
         `原价利润：${document.getElementById("baselineProfit")?.textContent || "-"}`,
         `最大折扣利润：${document.getElementById("maxDiscountProfit")?.textContent || "-"}`
       ].join("\n");
