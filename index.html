@@ -87,6 +87,10 @@
       white-space: nowrap;
     }
 
+    .sync-status {
+      margin: -6px 0 18px;
+    }
+
     .grid {
       display: grid;
       grid-template-columns: minmax(360px, 450px) 1fr;
@@ -615,11 +619,13 @@
   <main class="app">
     <section class="topbar" aria-labelledby="page-title">
       <div>
-        <h1 id="page-title"><span class="title-line">2026 美国 FBA</span> <span class="title-line">费用测算器</span></h1>
-        <p class="subtitle">输入包装后尺寸、重量和售价，自动按 &lt;$10、$10-$50、&gt;$50 售价区间匹配美国站亚马逊物流配送费。</p>
+        <h1 id="page-title"><span class="title-line">美国 FBA</span> <span class="title-line">费用测算器</span></h1>
+        <p class="subtitle">输入包装后尺寸、重量和售价，自动匹配当前生效的美国站亚马逊物流配送费。</p>
       </div>
-      <div class="source-chip">费率：美国站 FBA，2026 非旺季，按售价区间自动匹配</div>
+      <div class="source-chip" id="fee-data-chip">费率数据加载中</div>
     </section>
+
+    <div class="note sync-status" id="fee-sync-status">正在读取费率版本与同步状态。</div>
 
     <section class="grid" aria-label="测算区域">
       <form class="panel form" id="calculator-form">
@@ -664,19 +670,21 @@
             <button type="button" data-category="apparel" role="tab" aria-selected="false">服装</button>
             <button type="button" data-category="dangerous" role="tab" aria-selected="false">危险品/带电</button>
           </div>
-          <input id="category" name="category" class="visually-hidden" value="general">
+          <input id="category" name="category" class="visually-hidden" value="general" aria-label="已选商品类型">
         </div>
 
         <div class="field">
           <label for="period">计费期间</label>
           <select id="period" name="period">
-            <option value="nonPeak2026">2026 非旺季：自 2026-01-15 起</option>
+            <option value="auto">自动：按当前日期匹配</option>
+            <option value="nonPeak2026">2026 非旺季：2026-01-15 至 2026-10-14</option>
+            <option value="peak2026">2026 旺季：2026-10-15 至 2027-01-14</option>
           </select>
         </div>
 
         <label class="check-row" for="applySurcharge">
           <input id="applySurcharge" name="applySurcharge" type="checkbox" checked>
-          <span><strong>计入 3.5% 燃油与物流附加费</strong><br>2026-04-17 起美国站 FBA 配送费需叠加，当前测算默认开启。</span>
+          <span><strong>计入 <span id="surcharge-rate-label">3.5%</span> 燃油与物流附加费</strong><br><span id="surcharge-effective-label">2026-04-17</span> 起美国站 FBA 配送费需叠加，当前测算默认开启。</span>
         </label>
 
         <div class="actions">
@@ -827,7 +835,7 @@
 
       <div class="profit-summary" id="profitSummary"></div>
 
-      <div class="table-wrap profit-table-wrap">
+      <div class="table-wrap profit-table-wrap" role="region" tabindex="0" aria-label="不同折扣下的利润测算，可横向滚动">
         <table class="profit-table" aria-label="不同折扣下的利润测算">
           <thead>
             <tr>
@@ -853,14 +861,32 @@
       <p class="profit-note" id="profitNote"></p>
     </section>
 
-    <p class="footer-note">此工具估算美国站 2026 非旺季 FBA 配送费，并提供利润粗算；月度仓储费、入库配置服务费、退货处理费、长期仓储费、移除费、特大号处理附加费等仍需按后台实际账单复核。带电商品未必一定按危险品计费，最终以亚马逊后台商品危险品审核结果为准。</p>
+    <p class="footer-note">此工具按已验证且当前生效的美国站 FBA 费率估算配送费，并提供利润粗算；月度仓储费、入库配置服务费、退货处理费、长期仓储费、移除费、特大号处理附加费等仍需按后台实际账单复核。带电商品未必一定按危险品计费，最终以亚马逊后台商品危险品审核结果为准。</p>
   </main>
 
+  <script src="data/fba-fees.js"></script>
   <script>
     const IN_PER_CM = 1 / 2.54;
     const LB_PER_GRAM = 1 / 453.59237;
     const OZ_PER_LB = 16;
-    const SURCHARGE_RATE = 0.035;
+    const feeData = window.FBA_FEE_DATA || {
+      version: "embedded-fallback-2026-v1",
+      verifiedAt: "2026-09-01",
+      monitorCadenceHours: 24,
+      fallbackPeriod: "nonPeak2026",
+      periodDefinitions: [
+        { id: "nonPeak2026", label: "2026 非旺季", effectiveFrom: "2026-01-15", effectiveThrough: "2026-10-14" },
+        { id: "peak2026", label: "2026 旺季", effectiveFrom: "2026-10-15", effectiveThrough: "2027-01-14" }
+      ],
+      surcharge: { rate: 0.035, effectiveFrom: "2026-04-17" }
+    };
+    const SURCHARGE_RATE = feeData.surcharge?.rate ?? 0.035;
+    let feeSourceStatus = {
+      status: "verified",
+      dataVersion: feeData.version,
+      verifiedAt: feeData.verifiedAt,
+      message: "费率数据已验证，官方来源每天检查一次。"
+    };
     const SMALL_STANDARD_LIMITS = {
       lengthIn: 15,
       widthIn: 12,
@@ -868,7 +894,7 @@
       weightLb: 1
     };
 
-    const labels = {
+    const labels = feeData.labels || {
       general: "普货",
       apparel: "服装",
       dangerous: "危险品/带电",
@@ -877,7 +903,7 @@
       nonPeak2025: "2025 非旺季"
     };
 
-    const tierLabels = {
+    const tierLabels = feeData.tierLabels || {
       smallStandard: "小号标准",
       largeStandard: "大号标准",
       smallBulky: "小号大件",
@@ -888,7 +914,7 @@
       extra150: "超大件：150 磅以上"
     };
 
-    const standardRows = {
+    const standardRows = feeData.standardRows || {
       general: {
         smallStandard: [
           { maxOz: 2, fees: { nonPeak2025: 2.29, nonPeak2026: 2.43, peak2025: 2.48 }, label: "不超过 2 盎司" },
@@ -972,7 +998,7 @@
       }
     };
 
-    const bulkyRates = {
+    const bulkyRates = feeData.bulkyRates || {
       general: {
         smallBulky: { base: { nonPeak2025: 8.84, nonPeak2026: 6.78, peak2025: 9.88 }, over: 1, stepLb: 1, add: 0.38, range: "0 至 50 磅" },
         largeBulky: { base: { nonPeak2025: 8.84, nonPeak2026: 8.58, peak2025: 9.88 }, over: 1, stepLb: 1, add: 0.38, range: "0 至 50 磅" },
@@ -999,13 +1025,13 @@
       }
     };
 
-    const priceBandLabels = {
+    const priceBandLabels = feeData.priceBandLabels || {
       low: "低价商品：售价 < $10",
       mid: "标准商品：$10 至 $50",
       high: "高价商品：售价 > $50"
     };
 
-    const standardPriceFees = {
+    const standardPriceFees = feeData.standardPriceFees || {
       general: {
         smallStandard: {
           mid: [3.32, 3.42, 3.45, 3.54, 3.68, 3.78, 3.91, 3.96],
@@ -1041,7 +1067,7 @@
       }
     };
 
-    const bulkyPriceBases = {
+    const bulkyPriceBases = feeData.bulkyPriceBases || {
       general: {
         smallBulky: { mid: 7.55, high: 7.55 },
         largeBulky: { mid: 9.35, high: 9.35 },
@@ -1107,6 +1133,55 @@
 
     function ratio(value, base) {
       return base > 0 ? value / base : 0;
+    }
+
+    function localDateKey(date = new Date()) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    function resolvePeriodSelection(selection, today = localDateKey()) {
+      if (selection !== "auto") {
+        return { id: selection, automatic: false, stale: false, today };
+      }
+
+      const definitions = feeData.periodDefinitions || [];
+      const active = definitions.find(period =>
+        today >= period.effectiveFrom && today <= period.effectiveThrough
+      );
+
+      if (active) {
+        return { id: active.id, automatic: true, stale: false, today, definition: active };
+      }
+
+      const fallbackId = feeData.fallbackPeriod || definitions.at(-1)?.id || "nonPeak2026";
+      return { id: fallbackId, automatic: true, stale: true, today };
+    }
+
+    function peakIncrease(rateMap) {
+      const peak = Number(rateMap?.peak2025);
+      const nonPeak = Number(rateMap?.nonPeak2025);
+      if (!Number.isFinite(peak) || !Number.isFinite(nonPeak)) {
+        throw new Error("缺少用于推导 2026 旺季费率的 2025 旺季差额。");
+      }
+      return peak - nonPeak;
+    }
+
+    function rateForPeriod(rateMap, period) {
+      const direct = Number(rateMap?.[period]);
+      if (Number.isFinite(direct)) return direct;
+      if (period === "peak2026") {
+        return roundCents(Number(rateMap.nonPeak2026) + peakIncrease(rateMap));
+      }
+      throw new Error(`费率数据不支持计费期间 ${period}`);
+    }
+
+    function currentPriceBandRate(nonPeakRate, historicalRateMap, period) {
+      if (period === "nonPeak2026") return nonPeakRate;
+      if (period === "peak2026") return roundCents(nonPeakRate + peakIncrease(historicalRateMap));
+      throw new Error(`售价区间费率不支持计费期间 ${period}`);
     }
 
     function moneyClass(value) {
@@ -1230,7 +1305,9 @@
         let rowIndex = rows.findIndex(item => weightOz <= item.maxOz + 1e-9);
         if (rowIndex === -1) rowIndex = rows.length - 1;
         const row = rows[rowIndex];
-        const fee = priceBand === "low" ? row.fees[period] : standardPriceFees[category][tier][priceBand][rowIndex];
+        const fee = priceBand === "low"
+          ? rateForPeriod(row.fees, period)
+          : currentPriceBandRate(standardPriceFees[category][tier][priceBand][rowIndex], row.fees, period);
         return { fee, rowLabel: row.label, formula: `${weightOz.toFixed(2)} oz 命中 ${row.label}` };
       }
 
@@ -1238,13 +1315,17 @@
         let rowIndex = rows.findIndex(item => feeWeightLb <= item.maxLb + 1e-9);
         if (rowIndex === -1) rowIndex = rows.length - 1;
         const row = rows[rowIndex];
-        const fee = priceBand === "low" ? row.fees[period] : standardPriceFees[category][tier][priceBand][rowIndex];
+        const fee = priceBand === "low"
+          ? rateForPeriod(row.fees, period)
+          : currentPriceBandRate(standardPriceFees[category][tier][priceBand][rowIndex], row.fees, period);
         return { fee, rowLabel: row.label, formula: `${feeWeightLb.toFixed(2)} lb 命中 ${row.label}` };
       }
 
       const over = standardRows[category].over3;
       const steps = Math.ceil((feeWeightLb - 3) / over.intervalLb - 1e-9);
-      const base = priceBand === "low" ? over.base[period] : standardPriceFees[category].over3[priceBand];
+      const base = priceBand === "low"
+        ? rateForPeriod(over.base, period)
+        : currentPriceBandRate(standardPriceFees[category].over3[priceBand], over.base, period);
       const fee = base + Math.max(0, steps) * over.add;
       const stepLabel = over.intervalLb === 0.5 ? "每半磅" : "每 4 盎司";
       return {
@@ -1258,7 +1339,9 @@
       const rate = bulkyRates[category][tier];
       const roundedWeight = Math.ceil(feeWeightLb - 1e-9);
       const steps = Math.max(0, Math.ceil((roundedWeight - rate.over) / rate.stepLb - 1e-9));
-      const base = priceBand === "low" ? rate.base[period] : bulkyPriceBases[category][tier][priceBand];
+      const base = priceBand === "low"
+        ? rateForPeriod(rate.base, period)
+        : currentPriceBandRate(bulkyPriceBases[category][tier][priceBand], rate.base, period);
       const fee = base + steps * rate.add;
       return {
         fee,
@@ -1555,7 +1638,9 @@
       const productG = readNumber("productG");
       const packagingG = readNumber("packagingG");
       const priceUsd = readNumber("priceUsd");
-      const period = document.getElementById("period").value;
+      const periodSelection = document.getElementById("period").value;
+      const periodState = resolvePeriodSelection(periodSelection);
+      const period = periodState.id;
       const category = categoryInput.value;
       const applySurcharge = document.getElementById("applySurcharge").checked;
       const priceBand = getPriceBand(priceUsd);
@@ -1584,6 +1669,7 @@
       renderResult({
         category,
         period,
+        periodState,
         priceUsd,
         priceBand,
         sortedDims,
@@ -1613,7 +1699,7 @@
     }
 
     function renderResult(data) {
-      const { category, period, priceUsd, priceBand, sortedDims, unitWeightLb, classification, feeWeight, feeResult, surcharge, total } = data;
+      const { category, period, periodState, priceUsd, priceBand, sortedDims, unitWeightLb, classification, feeWeight, feeResult, surcharge, total } = data;
       const [length, width, height] = sortedDims;
 
       document.getElementById("totalFee").textContent = dollars(total);
@@ -1632,6 +1718,15 @@
       if (classification.tier.startsWith("extra") && (length > 96 || classification.lpg > 130)) {
         notes.push({ type: "warn", text: "最长边超过 96 英寸或长加围长超过 130 英寸，可能产生特大号处理附加费；本工具未计入该附加费。" });
       }
+      if (periodState.automatic && !periodState.stale) {
+        notes.push({ type: "", text: `已按本机日期 ${periodState.today} 自动匹配 ${labels[period]}。` });
+      }
+      if (periodState.stale) {
+        notes.push({ type: "bad", text: `当前日期 ${periodState.today} 不在已验证费率的有效期内，暂用 ${labels[period]} 作为保守回退；请先复核官方费率。` });
+      }
+      if (feeSourceStatus.status === "review_required") {
+        notes.push({ type: "bad", text: feeSourceStatus.message || "官方来源发生变化，当前费率等待复核。" });
+      }
       const smallStandardNote = smallStandardBoundaryNote(sortedDims, unitWeightLb, classification.tier);
       if (smallStandardNote) {
         notes.push({ type: "warn", text: smallStandardNote });
@@ -1645,6 +1740,7 @@
         ["长加围长", `${classification.lpg.toFixed(2)} in`],
         ["包装后重量", `${unitWeightLb.toFixed(2)} lb / ${(unitWeightLb * OZ_PER_LB).toFixed(2)} oz`],
         ["体积重量", `${classification.dimLb.toFixed(2)} lb`],
+        ["计费期间", `${labels[period]}${periodState.automatic ? "（自动）" : "（手动）"}`],
         ["售价区间", priceBandLabels[priceBand]],
         ["计费重量依据", feeWeight.basis],
         ["基础费计算", feeResult.formula],
@@ -1680,7 +1776,7 @@
       document.getElementById("returnPct").value = "10";
       document.getElementById("maxDiscountPct").value = "50";
       document.getElementById("discountStepPct").value = "5";
-      document.getElementById("period").value = "nonPeak2026";
+      document.getElementById("period").value = "auto";
       document.getElementById("applySurcharge").checked = true;
       setCategory("general");
       calculate();
@@ -1693,6 +1789,51 @@
         button.classList.toggle("active", active);
         button.setAttribute("aria-selected", String(active));
       });
+    }
+
+    function renderFeeDataMetadata() {
+      const cadence = feeData.monitorCadenceHours || 24;
+      const verifiedAt = feeSourceStatus.verifiedAt || feeData.verifiedAt || "未知";
+      document.getElementById("fee-data-chip").textContent = `数据 ${feeData.version} · 每 ${cadence} 小时核对`;
+      document.getElementById("surcharge-rate-label").textContent = `${(SURCHARGE_RATE * 100).toFixed(1)}%`;
+      document.getElementById("surcharge-effective-label").textContent = feeData.surcharge?.effectiveFrom || "2026-04-17";
+
+      const statusElement = document.getElementById("fee-sync-status");
+      if (feeSourceStatus.status === "review_required") {
+        statusElement.className = "note bad sync-status";
+        statusElement.textContent = feeSourceStatus.message || "官方费率来源发生变化，当前数据等待复核。";
+        return;
+      }
+
+      if (feeSourceStatus.status === "monitor_error") {
+        statusElement.className = "note warn sync-status";
+        statusElement.textContent = feeSourceStatus.message || "最近一次官方来源检查失败，当前继续使用最后已验证数据。";
+        return;
+      }
+
+      statusElement.className = "note sync-status";
+      statusElement.textContent = `费率版本 ${feeData.version}，人工验证日期 ${verifiedAt}；官方来源每 ${cadence} 小时自动检查一次。`;
+    }
+
+    async function loadFeeSourceStatus() {
+      if (window.location.protocol === "file:") return;
+
+      try {
+        const response = await fetch(`data/source-status.json?v=${Date.now()}`, { cache: "no-store" });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const status = await response.json();
+        if (status?.schemaVersion !== 1) throw new Error("不支持的同步状态格式");
+        feeSourceStatus = status;
+      } catch (error) {
+        feeSourceStatus = {
+          ...feeSourceStatus,
+          status: "monitor_error",
+          message: `无法读取每日同步状态，继续使用最后已验证版本 ${feeData.version}。`
+        };
+      }
+
+      renderFeeDataMetadata();
+      calculate();
     }
 
     async function copyResult() {
@@ -1739,7 +1880,9 @@
     document.getElementById("reset-example").addEventListener("click", resetExample);
     document.getElementById("copy-result").addEventListener("click", copyResult);
 
+    renderFeeDataMetadata();
     resetExample();
+    loadFeeSourceStatus();
   </script>
 </body>
 </html>

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "status": "verified",
+  "dataVersion": "2026-us-fba-peak-v1",
+  "verifiedAt": "2026-09-01",
+  "detectedAt": null,
+  "message": "费率数据已验证，官方来源每 24 小时检查一次。",
+  "changedSources": []
+}

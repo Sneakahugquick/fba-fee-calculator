@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "annualUpdate": {
+    "latestYear": 2026,
+    "effectiveFrom": "2026-01-15",
+    "averagePerUnitIncreaseUsd": 0.08
+  },
+  "fuelSurcharge": {
+    "effectiveFrom": "2026-04-17",
+    "rate": 0.035
+  },
+  "holidayPeak": {
+    "effectiveFrom": "2026-10-15",
+    "effectiveThrough": "2027-01-14",
+    "averagePerUnitIncreaseUsd": 0.32,
+    "sameIncreaseAsPriorYear": true
+  }
+}

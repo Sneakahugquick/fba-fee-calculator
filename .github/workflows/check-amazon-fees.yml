@@ -1,0 +1,87 @@
+name: Check Amazon fee sources
+
+on:
+  schedule:
+    - cron: "17 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: amazon-fee-source-monitor
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate current fee data
+        run: node scripts/validate-fee-data.mjs
+
+      - name: Check official Amazon sources
+        id: fee_check
+        continue-on-error: true
+        run: node scripts/check-amazon-fee-sources.mjs --update-status
+
+      - name: Publish review-required status
+        if: steps.fee_check.outputs.result == 'changed'
+        shell: bash
+        run: |
+          if git diff --quiet -- data/source-status.json; then
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/source-status.json
+          git commit -m "Flag Amazon fee source change"
+          git push
+
+      - name: Open one review issue
+        if: steps.fee_check.outputs.result == 'changed'
+        uses: actions/github-script@v7
+        env:
+          CHANGED_SOURCES: ${{ steps.fee_check.outputs.changed_sources }}
+        with:
+          script: |
+            const title = "[FBA Fee Monitor] Amazon official source changed";
+            const { data: issues } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: "open",
+              per_page: 100
+            });
+            if (!issues.some(issue => issue.title === title)) {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title,
+                body: [
+                  "The daily monitor detected a change in an official Amazon fee source.",
+                  "",
+                  `Changed source groups: ${process.env.CHANGED_SOURCES || "unknown"}`,
+                  `Workflow run: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+                  "",
+                  "Review the official source, update the structured fee data and baseline, run validation, then reset data/source-status.json to verified."
+                ].join("\n")
+              });
+            }
+
+      - name: Fail on monitor error
+        if: steps.fee_check.outputs.result == 'error'
+        run: |
+          echo "${{ steps.fee_check.outputs.error_message }}"
+          exit 1
+
+      - name: Require review after a detected change
+        if: steps.fee_check.outputs.result == 'changed'
+        run: exit 1
